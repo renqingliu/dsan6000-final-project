@@ -1,0 +1,11 @@
+[project]
+name = "dsan6000-final-project"
+version = "0.1.0"
+description = "Banking77 fraud-intent streaming pipeline (DSAN 6000 final project)"
+requires-python = "==3.14.4"
+dependencies = [
+    "pandas==2.3.3",
+    "pyarrow>=26.0.1",
+    "pyspark==4.3.0",
+    "matplotlib",
+]
