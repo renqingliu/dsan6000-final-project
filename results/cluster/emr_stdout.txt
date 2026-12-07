@@ -1,0 +1,22 @@
+rows 1175670 partitions 1
+read_csv+write_parquet 26.0 s
++-----------------------------+-----------+------+
+|source                       |fraud_share|n     |
++-----------------------------+-----------+------+
+|synthetic_fresh_2026         |0.09091    |385000|
+|synthetic_natural_augmented  |0.09090    |384941|
+|synthetic_natural_expanded_5k|0.09091    |308000|
+|synthetic_natural_expanded   |0.09091    |77000 |
+|orig_train                   |0.09527    |9993  |
+|synthetic_v3                 |0.09138    |7660  |
+|orig_test                    |0.09103    |3076  |
++-----------------------------+-----------+------+
+
+olap 9.2 s
+train_orig_train 22.8 s
+orig_train: n_train=9993 acc=0.874 fraud_recall=0.925 fraud_FPR=0.009
+train_synthetic_20pct 89.8 s
+synthetic_20pct: n_train=233024 acc=0.382 fraud_recall=0.475 fraud_FPR=0.026
+train_orig+synthetic_20pct 86.8 s
+orig+synthetic_20pct: n_train=243017 acc=0.786 fraud_recall=0.850 fraud_FPR=0.016
+{'read_csv+write_parquet': 26.0, 'olap': 9.2, 'train_orig_train': 22.8, 'train_synthetic_20pct': 89.8, 'train_orig+synthetic_20pct': 86.8}

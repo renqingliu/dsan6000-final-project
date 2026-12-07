@@ -1,0 +1,10 @@
+rows 1175670 partitions 1
+read_csv+write_parquet 44.7 s
+olap 11.1 s
+train_orig_train 27.4 s
+orig_train: n_train=9993 acc=0.874 fraud_recall=0.925 fraud_FPR=0.009
+train_synthetic_20pct 198.9 s
+synthetic_20pct: n_train=232878 acc=0.380 fraud_recall=0.471 fraud_FPR=0.025
+train_orig+synthetic_20pct 198.9 s
+orig+synthetic_20pct: n_train=242871 acc=0.785 fraud_recall=0.846 fraud_FPR=0.017
+{'read_csv+write_parquet': 44.7, 'olap': 11.1, 'train_orig_train': 27.4, 'train_synthetic_20pct': 198.9, 'train_orig+synthetic_20pct': 198.9}

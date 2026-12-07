@@ -132,3 +132,44 @@ scoring ≈ 83,000 messages) takes **19 s** on average. A day with retraining + 
 - The gate compares models only on `orig_test`, because that is the only real labeled test data.
 - Alert precision/recall use the answer key, which a real bank would not have. In the product, these would be
   estimated from the labeled 30% only.
+
+## Cluster run (optional part)
+
+I ran the earlier batch script `src/spark_run.py` once on a real multi-node cluster, without changing the code.
+Only the input/output paths and the master changed: the script never hard-codes them.
+
+- **Cluster:** Amazon EMR 7.14.0 (Spark 3.5.8-amzn), 1 master + 2 core nodes, all `m5.xlarge` (4 vCPU,
+  16 GB). YARN gave the job 2 executors, one on each core node, with 4 cores each (8 cores in total).
+- **Command:** an EMR step running
+  `spark-submit --deploy-mode client spark_run.py s3://dsan6000-final/banking77/banking77_expanded.csv s3://<my bucket>/final-project/emr-out`.
+  Event logging was on, so the Spark UI can be opened after the cluster shuts down.
+- The cluster was set to **auto-terminate** after the step. It ran for about 9 minutes, including about 4
+  minutes of start-up, so the cost was well under $1.
+- For comparison, I ran the same script again on this EC2 machine (local mode, 2 vCPU) on the same day.
+
+| Step (`spark_run.py` timers) | EC2 local, 2 cores (s) | EMR, 2 × 4 cores (s) | Speed-up |
+|---|---:|---:|---:|
+| read CSV + write Parquet | 44.7 | 26.0 | 1.7× |
+| OLAP (Spark SQL) | 11.1 | 9.2 | 1.2× |
+| train on orig_train (9,993 rows) | 27.4 | 22.8 | 1.2× |
+| train on synthetic 20% (≈ 233,000 rows) | 198.9 | 89.8 | 2.2× |
+| train on orig + synthetic 20% (≈ 243,000 rows) | 198.9 | 86.8 | 2.3× |
+| **Whole job (wall clock)** | **508** | **264** (Spark app) / 276 (EMR step) | **1.9×** |
+
+Accuracy, fraud recall and FPR matched the local run to within 0.004. The small differences come from
+`sample()`: the 20% sample is not exactly the same when the data is split into different partitions.
+
+**What this shows:** the big training jobs got about 2.2× faster with 4 times as many cores. The read step
+barely benefits from more nodes, because a `multiLine` CSV cannot be split and is read by **one task** (see
+the progress report). Its speed-up comes from a faster machine, not from parallelism. The small jobs
+(OLAP, training on 10,000 rows) are dominated by fixed overhead. So, for this data size, a cluster mainly helps
+model training. If the data grows, the one-time CSV → Parquet conversion is the step to fix first, for example
+by writing the raw data as several files.
+
+**Spark UI** (EMR event log opened in a Spark History Server):
+
+![Spark UI executors](results/cluster/spark_ui_executors.png)
+
+![Spark UI jobs](results/cluster/spark_ui_jobs.png)
+
+Raw outputs: `results/cluster/emr_stdout.txt` (EMR) and `results/cluster/local_stdout.txt` (local).
